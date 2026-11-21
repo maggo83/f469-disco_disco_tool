@@ -24,9 +24,16 @@ void tft_arm_compositor_irqs(void);
 /* Returns 1 after begin until the transition finishes or is aborted. */
 int  tft_transition_active(void);
 
-/* Preserve the current live framebuffer and suppress ordinary LVGL flushes.
- * Call this before changing the active LVGL screen. */
-int  tft_transition_begin(void);
+/* Preserve the current live framebuffer and suppress ordinary LVGL flushes
+ * while LVGL constructs the next frame. */
+int  tft_frame_begin(void);
+
+/* Render the complete current LVGL screen and publish it without animation. */
+int  tft_frame_commit(void);
+
+/* Discard a partially rendered frame, keep the preserved frame visible, and
+ * restore both LVGL direct buffers from it. */
+int  tft_frame_abort(void);
 
 /* Start a prepared transition from the framebuffer preserved by begin() to
  * the current LVGL screen.
@@ -38,7 +45,7 @@ int  tft_transition_begin(void);
  *   easing:       TFT_EASING_*
  *   on_done:      called from interrupt context when the last frame is
  *                 shown, with on_done_arg; it must be interrupt-safe.
- * begin() must have succeeded before this call. The current screen is
+ * frame_begin() must have succeeded before this call. The current screen is
  * invalidated, rendered once offscreen, and then animated without LVGL.
  * LVGL invalidation is disabled after the target render until the transition
  * ends, so the caller invalidates the screen in on_done.
@@ -49,9 +56,6 @@ int  tft_transition_start(int anim_type, uint32_t duration_ms,
                           uint8_t easing,
                           void (*on_done)(void *arg), void *on_done_arg);
 
-/* Cancel a prepared transition before start(). If the target screen was
- * already rendered, publish it before normal rendering resumes. */
-int  tft_transition_abort(void);
 #endif
 
 #ifdef __cplusplus

@@ -2,11 +2,12 @@ import udisplay as _udisplay
 
 from udisplay import update, on, off, set_rotation
 
-if hasattr(_udisplay, "transition_begin"):
+if hasattr(_udisplay, "frame_begin"):
     clear_framebuffers = _udisplay.clear_framebuffers
-    transition_abort = _udisplay.transition_abort
+    frame_abort = _udisplay.frame_abort
+    frame_begin = _udisplay.frame_begin
+    frame_commit = _udisplay.frame_commit
     transition_active = _udisplay.transition_active
-    transition_begin = _udisplay.transition_begin
     transition_start = _udisplay.transition_start
     TRANSITION_HORIZONTAL_PUSH_IN = (
         _udisplay.TRANSITION_HORIZONTAL_PUSH_IN

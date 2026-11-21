@@ -128,24 +128,34 @@ STATIC void transition_done_trampoline(void *arg) {
     schedule_transition_done();
 }
 
-STATIC mp_obj_t display_transition_begin(void) {
-    if (tft_transition_begin() != 0) {
+STATIC mp_obj_t display_frame_begin(void) {
+    if (tft_frame_begin() != 0) {
         mp_raise_OSError(MP_EBUSY);
     }
     return mp_const_none;
 }
-STATIC MP_DEFINE_CONST_FUN_OBJ_0(display_transition_begin_obj,
-                                 display_transition_begin);
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(display_frame_begin_obj,
+                                 display_frame_begin);
 
-STATIC mp_obj_t display_transition_abort(void) {
-    if (tft_transition_abort() != 0) {
+STATIC mp_obj_t display_frame_commit(void) {
+    if (tft_frame_commit() != 0) {
+        mp_raise_OSError(MP_EIO);
+    }
+    TRANSITION_DONE_CB = mp_const_none;
+    return mp_const_none;
+}
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(display_frame_commit_obj,
+                                 display_frame_commit);
+
+STATIC mp_obj_t display_frame_abort(void) {
+    if (tft_frame_abort() != 0) {
         mp_raise_OSError(MP_EINVAL);
     }
     TRANSITION_DONE_CB = mp_const_none;
     return mp_const_none;
 }
-STATIC MP_DEFINE_CONST_FUN_OBJ_0(display_transition_abort_obj,
-                                 display_transition_abort);
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(display_frame_abort_obj,
+                                 display_frame_abort);
 
 STATIC mp_obj_t display_transition_start(size_t n_args, const mp_obj_t *args) {
     /* Signature: transition_start(type, dur_ms, x, y, w, h, [cb, [easing]]) */
@@ -218,9 +228,10 @@ STATIC const mp_rom_map_elem_t display_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_set_rotation), MP_ROM_PTR(&display_set_rotation_obj) },
 #if UDISPLAY_F469_COMPOSITOR
     { MP_ROM_QSTR(MP_QSTR_clear_framebuffers), MP_ROM_PTR(&display_clear_framebuffers_obj) },
-    { MP_ROM_QSTR(MP_QSTR_transition_begin), MP_ROM_PTR(&display_transition_begin_obj) },
+    { MP_ROM_QSTR(MP_QSTR_frame_begin), MP_ROM_PTR(&display_frame_begin_obj) },
+    { MP_ROM_QSTR(MP_QSTR_frame_commit), MP_ROM_PTR(&display_frame_commit_obj) },
     { MP_ROM_QSTR(MP_QSTR_transition_start), MP_ROM_PTR(&display_transition_start_obj) },
-    { MP_ROM_QSTR(MP_QSTR_transition_abort), MP_ROM_PTR(&display_transition_abort_obj) },
+    { MP_ROM_QSTR(MP_QSTR_frame_abort), MP_ROM_PTR(&display_frame_abort_obj) },
     { MP_ROM_QSTR(MP_QSTR_transition_active), MP_ROM_PTR(&display_transition_active_obj) },
     { MP_ROM_QSTR(MP_QSTR_TRANSITION_HORIZONTAL_SLIDE_IN), MP_ROM_INT(TFT_ANIM_HORIZONTAL_SLIDE_IN) },
     { MP_ROM_QSTR(MP_QSTR_TRANSITION_HORIZONTAL_SLIDE_OUT), MP_ROM_INT(TFT_ANIM_HORIZONTAL_SLIDE_OUT) },

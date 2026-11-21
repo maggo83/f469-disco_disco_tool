@@ -373,10 +373,27 @@ void tft_poll(void) {
     }
 }
 
-int tft_transition_begin(void) {
+int tft_frame_begin(void) {
     if (s_state.mode != MODE_NORMAL) return -1;
     if (wait_for_presentation() != 0) return -1;
     if (s_state.dma_state != DMA_IDLE) return -1;
+
+    if (s_state.front_fb != SDRAM_FB2_ADDR) {
+        if (BSP_LCD_CopyRectEx(
+                s_state.front_fb, 0, 0,
+                SDRAM_FB2_ADDR, 0, 0,
+                LV_HOR_RES_MAX, LV_VER_RES_MAX) != LCD_OK) {
+            return -1;
+        }
+        HAL_LTDC_SetAddress_NoReload(
+            &hltdc_eval,
+            SDRAM_FB2_ADDR,
+            LTDC_ACTIVE_LAYER_BACKGROUND);
+        if (HAL_LTDC_Reload(&hltdc_eval, LTDC_RELOAD_IMMEDIATE) != HAL_OK) {
+            return -1;
+        }
+        s_state.front_fb = SDRAM_FB2_ADDR;
+    }
 
     s_state.mode = MODE_PREPARED;
     s_state.old_fb = s_state.front_fb;
@@ -384,21 +401,57 @@ int tft_transition_begin(void) {
     return 0;
 }
 
-int tft_transition_abort(void) {
+int tft_frame_commit(void) {
     if (s_state.mode != MODE_PREPARED) return -1;
 
-    if (s_state.new_fb != 0 && s_state.new_fb != s_state.front_fb) {
-        queue_presentation(PRESENT_NORMAL, s_state.new_fb);
-        if (wait_for_presentation() != 0 &&
-            s_state.front_fb != s_state.new_fb) {
-            return -1;
+    lv_obj_invalidate(lv_screen_active());
+    lv_refr_now(s_display);
+    if (s_state.new_fb == 0 || s_state.new_fb == s_state.old_fb) return -1;
+
+    uint32_t synchronized_fb =
+        remaining_framebuffer(s_state.old_fb, s_state.new_fb);
+    if (synchronized_fb == 0 ||
+        BSP_LCD_CopyRectEx(
+            s_state.new_fb, 0, 0,
+            synchronized_fb, 0, 0,
+            LV_HOR_RES_MAX, LV_VER_RES_MAX) != LCD_OK) {
+        return -1;
+    }
+
+    queue_presentation(PRESENT_NORMAL, s_state.new_fb);
+    if (wait_for_presentation() != 0 &&
+        s_state.front_fb != s_state.new_fb) {
+        return -1;
+    }
+
+    s_state.mode = MODE_NORMAL;
+    s_state.old_fb = 0;
+    s_state.new_fb = 0;
+    lv_obj_invalidate(lv_screen_active());
+    return 0;
+}
+
+int tft_frame_abort(void) {
+    if (s_state.mode != MODE_PREPARED) return -1;
+
+    int result = 0;
+    static const uint32_t render_buffers[] = {
+        SDRAM_FB0_ADDR,
+        SDRAM_FB1_ADDR,
+    };
+    for (size_t i = 0; i < 2; i++) {
+        if (BSP_LCD_CopyRectEx(
+                s_state.old_fb, 0, 0,
+                render_buffers[i], 0, 0,
+                LV_HOR_RES_MAX, LV_VER_RES_MAX) != LCD_OK) {
+            result = -1;
         }
     }
     s_state.mode = MODE_NORMAL;
     s_state.old_fb = 0;
     s_state.new_fb = 0;
     lv_obj_invalidate(lv_screen_active());
-    return 0;
+    return result;
 }
 
 int tft_transition_start(int anim_type, uint32_t duration_ms,

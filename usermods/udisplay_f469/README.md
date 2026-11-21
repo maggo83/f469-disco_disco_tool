@@ -43,8 +43,11 @@ only at vertical blanking. LVGL synchronizes unchanged areas between this
 normal pair before drawing the next invalidated regions.
 
 Screen transitions use the same coordinator and all three framebuffers. LVGL
-renders the target screen once into the normal offscreen buffer. DMA2D then
-copies transition rectangles between the preserved old screen, the pinned
-target screen, and the third framebuffer. No LVGL rendering occurs while the
-animation is active. The final vertical-blanked switch publishes the pinned
-target buffer and restores normal direct rendering.
+first copies the live frame into the third framebuffer, outside its two direct
+render buffers. It then renders the target screen once into a normal offscreen
+buffer. DMA2D copies transition rectangles between the preserved old screen,
+the pinned target screen, and the remaining framebuffer. No LVGL rendering
+occurs while the animation is active. The final vertical-blanked switch
+publishes the pinned target buffer and restores normal direct rendering. The
+same prepared state can publish a complete rebuilt screen without animation;
+intermediate LVGL flushes remain hidden until the final render is committed.
