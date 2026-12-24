@@ -17,6 +17,9 @@ CFLAGS_USERMOD += -DUDISPLAY_LV_CONF_OVERRIDE='"$(UDISPLAY_LV_CONF_OVERRIDE)"'
 endif
 ifneq ($(UDISPLAY_LV_MPY),)
 CFLAGS_USERMOD += -DUDISPLAY_LV_MPY='"$(UDISPLAY_LV_MPY)"'
+# The binding is included, not compiled, so its names are rescanned only
+# when it counts as a global dependency.
+QSTR_GLOBAL_DEPENDENCIES += $(UDISPLAY_LV_MPY)
 endif
 
 SRC_USERMOD += $(UDISPLAY_EXTRA_SRC)
