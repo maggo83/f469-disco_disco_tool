@@ -12,6 +12,7 @@ features are explicitly enabled at build time.
 | `UDISPLAY_F469_RGB565` | `0` | Use RGB565 for the LTDC layer and all compositor framebuffers. Required by the compositor path. |
 | `UDISPLAY_LVGL_POOL_IN_SDRAM` | `0` | Allocate LVGL objects from the configured SDRAM pool and trace it during MicroPython garbage collection. |
 | `UDISPLAY_LV_CONF_OVERRIDE` | empty | Include a consumer-supplied header at the end of `lv_conf.h`. |
+| `UDISPLAY_EXTRA_SRC` | empty | Compile consumer-supplied C sources with the module, for example fonts that the `UDISPLAY_LV_CONF_OVERRIDE` header declares. Give absolute paths so their objects stay inside the build directory. |
 | `UDISPLAY_LV_MPY` | empty | Include a consumer-supplied generated MicroPython binding instead of `lv_mpy.c`. It must match the selected LVGL configuration. |
 | `F469_SDRAM_LAYOUT` | `0` | Use a consumer-supplied `sdram_layout.h` for framebuffer, LVGL pool, and RAM-disk regions. Its directory must be on the compiler include path. |
 
